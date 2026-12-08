@@ -1,4 +1,4 @@
-name: Deploy static site to Pages
+name: Publish site bundle
 
 on:
   push:
@@ -6,44 +6,36 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: publish
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Download site bundle
+      - uses: actions/checkout@v4
+
+      - name: Download bundle
         run: |
           set -euo pipefail
           curl -L --fail --retry 3 -o /tmp/site.zip "https://aka.doubaocdn.com/s/dpyH7MePbx"
-          mkdir -p public
-          unzip -o /tmp/site.zip -d public
-          echo "--- bundle tree ---"
-          find public -type f | head -50
+          rm -rf site
+          mkdir -p site
+          unzip -o /tmp/site.zip -d site
+          find site -type f | sort
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Commit bundle
+        run: |
+          set -euo pipefail
+          git config user.name "xmas-bot"
+          git config user.email "xmas-bot@users.noreply.github.com"
+          git add -A site
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "chore: publish static bundle"
+            git push origin HEAD:main
+          fi
