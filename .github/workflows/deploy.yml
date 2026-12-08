@@ -21,7 +21,7 @@ jobs:
       - name: Download bundle
         run: |
           set -euo pipefail
-          curl -L --fail --retry 3 -o /tmp/site.zip "https://aka.doubaocdn.com/s/dpyH7MePbx"
+          curl -L --fail --retry 3 -o /tmp/site.zip "https://aka.doubaocdn.com/s/kJ5SQIHyFM"
           rm -rf site
           unzip -o /tmp/site.zip -d .
           ls -la
@@ -36,6 +36,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "chore: publish static site to root"
+            git commit -m "chore: publish static site"
             git push origin HEAD:main
           fi
