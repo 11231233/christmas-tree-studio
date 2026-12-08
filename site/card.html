@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>你收到了一棵专属动态圣诞树 🎄</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060b14;
+      touch-action: none;
+    }
+
+    .claim-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #cardCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Ceremonial Unwrap / Claim Invitation Veil */
+    .claim-veil {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(10, 20, 38, 0.56), rgba(4, 9, 18, 0.84));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 30;
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s ease;
+    }
+
+    .claim-veil.opened {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .envelope-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 34px 26px 28px;
+      border-radius: 26px;
+      background: linear-gradient(160deg, rgba(20, 32, 54, 0.92), rgba(10, 18, 32, 0.95));
+      border: 1px solid rgba(245, 202, 116, 0.48);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 0 32px rgba(245, 202, 116, 0.08);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .envelope-card::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 18px;
+      border: 1px solid rgba(245, 202, 116, 0.18);
+      pointer-events: none;
+    }
+
+    .wax-seal {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff7582, #c92434 62%, #750d18);
+      box-shadow: 0 10px 28px rgba(214, 40, 57, 0.5), inset 0 0 0 3px rgba(255, 224, 150, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      animation: sealFloat 2.8s ease-in-out infinite;
+    }
+
+    @keyframes sealFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
+    }
+
+    .claim-eyebrow {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .envelope-card h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff9ea;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .sender-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(245, 202, 116, 0.14);
+      border: 1px solid rgba(245, 202, 116, 0.36);
+      color: #ffebb8;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+
+    .claim-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f7cf75, #dc9630);
+      color: #211403;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      box-shadow: 0 10px 30px rgba(235, 174, 72, 0.45);
+      cursor: pointer;
+    }
+
+    .claim-btn:hover {
+      background: linear-gradient(135deg, #ffe08e, #eba43f);
+      transform: translateY(-1px);
+    }
+
+    .claim-subhint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Post-claim minimal native interactive controls */
+    .card-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease 0.25s;
+    }
+
+    .card-hud.visible {
+      opacity: 1;
+    }
+
+    .card-hud button,
+    .card-hud a {
+      pointer-events: auto;
+    }
+
+    .card-bottom-dock {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(8, 15, 28, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 202, 116, 0.28);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      max-width: calc(100% - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .card-top-hint {
+      position: absolute;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(8, 15, 28, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(240, 246, 255, 0.82);
+      font-size: 11.5px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .card-link-btn {
+      text-decoration: none;
+    }
+
+    .error-state {
+      color: #ffd1d6;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .card-top-hint {
+        font-size: 10.5px;
+        bottom: 78px;
+      }
+      .card-bottom-dock {
+        bottom: 14px;
+        padding: 7px 10px;
+        gap: 6px;
+      }
+      .card-bottom-dock .icon-btn,
+      .card-bottom-dock .primary-btn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="claim-stage" id="claimStage">
+    <canvas id="cardCanvas" aria-label="专属动态圣诞树贺卡"></canvas>
+
+    <!-- Ceremonial Unwrap / Claim Screen -->
+    <div class="claim-veil" id="claimVeil">
+      <div class="envelope-card">
+        <div class="wax-seal">🎄</div>
+        <div class="claim-eyebrow">Christmas Gift Card</div>
+        <h1 id="veilTitle">你收到了一棵专属动态圣诞树</h1>
+        <div class="sender-pill" id="veilSender">✦ 来自你的朋友 ✦</div>
+        <div class="error-state hidden" id="veilError"></div>
+        <button class="claim-btn" id="btnClaimCard">✨ 点击拆开领取圣诞树 ✨</button>
+        <p class="claim-subhint">原生 60 帧动态画质 · 拆开后可滑动吹雪、摇树、许愿与听八音盒</p>
+      </div>
+    </div>
+
+    <!-- Native 60 FPS Post-Claim Interactive HUD -->
+    <div class="card-hud" id="cardHud">
+      <div class="card-top-hint">
+        💡 手指划过屏幕吹起雪花漩涡 · 点树身摇落晶雪 · 点夜空放飞许愿流星
+      </div>
+
+      <div class="card-bottom-dock">
+        <button class="icon-btn active" id="btnCardMusicToggle" title="播放/暂停八音盒">
+          <span id="hudMusicIcon">🎵</span><span>八音盒</span>
+        </button>
+        <button class="icon-btn" id="btnCardShake" title="摇一摇圣诞树">
+          <span>❄️</span><span>摇一摇</span>
+        </button>
+        <button class="icon-btn" id="btnCardGust" title="吹一阵风">
+          <span>🌬️</span><span>吹风</span>
+        </button>
+        <button class="icon-btn" id="btnCardWish" title="放飞流星">
+          <span>🌠</span><span>许愿</span>
+        </button>
+        <a class="primary-btn card-link-btn" id="btnMakeMyOwn" href="/">
+          <span>✨ 我也来做一棵</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/renderer.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const { catalog, sound, TreeRenderer } = window.XmasStudio;
+
+      function decodeHashState(encoded) {
+        try {
+          let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const c = JSON.parse(new TextDecoder().decode(bytes));
+          if (!c || typeof c !== 'object') return null;
+          return {
+            treeStyle: c.t || 'classic',
+            topper: c.p || 'star',
+            snowCoat: typeof c.sc === 'number' ? c.sc : 1,
+            stand: c.st || 'pot',
+            showGifts: c.gf !== 0,
+            sway: c.sw !== 0,
+            lightColor: c.lc || 'warm',
+            lightPattern: c.lp || 'twinkle',
+            garland: c.ga || 'gold_ribbon',
+            background: c.bg || 'starry',
+            snowLevel: typeof c.sl === 'number' ? c.sl : 2,
+            windLevel: typeof c.wl === 'number' ? c.wl : 0,
+            fireflies: c.ff !== 0,
+            showGreeting: true,
+            greetingTitle: typeof c.gt === 'string' ? c.gt : 'Merry Christmas',
+            greetingBody: typeof c.gb === 'string' ? c.gb : '',
+            greetingFrom: typeof c.gn === 'string' ? c.gn : '你的朋友',
+            ornaments: Array.isArray(c.o)
+              ? c.o.map((arr, idx) => ({
+                  id: 'o_' + idx,
+                  type: arr[0] || 'bauble_red',
+                  nx: Number(arr[1]) || 0,
+                  ny: Number(arr[2]) || 0.5,
+                  scale: Number(arr[3]) || 1,
+                  angle: Number(arr[4]) || 0
+                }))
+              : []
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function createFallbackState() {
+        const p = catalog.PRESETS[0].config;
+        return {
+          treeStyle: p.treeStyle,
+          topper: p.topper,
+          snowCoat: p.snowCoat,
+          stand: p.stand,
+          showGifts: p.showGifts,
+          sway: true,
+          lightColor: p.lightColor,
+          lightPattern: p.lightPattern,
+          garland: p.garland,
+          background: p.background,
+          snowLevel: p.snowLevel,
+          windLevel: 0,
+          fireflies: true,
+          showGreeting: true,
+          greetingTitle: 'Merry Christmas',
+          greetingBody: '愿星光与初雪都落在你身旁，冬日温暖，平安喜乐 ✨',
+          greetingFrom: '你的朋友',
+          ornaments: catalog.generateBalancedOrnaments(p.ornamentPool, p.treeStyle, 20)
+        };
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      async function loadCardState() {
+        // 1. Embedded state (for standalone downloaded dynamic HTML card!)
+        if (window.__EMBEDDED_XMAS_CARD__) {
+          return Object.assign(createFallbackState(), window.__EMBEDDED_XMAS_CARD__, { showGreeting: true });
+        }
+
+        // 2. Temporary server route /c/<id> -> fetch /api/cards/<id>
+        const pathMatch = window.location.pathname.match(/\/c\/([A-Za-z0-9\-_]+)/);
+        const params = new URLSearchParams(window.location.search);
+        const cardId = (pathMatch && pathMatch[1]) || params.get('id');
+        if (cardId) {
+          try {
+            const resp = await fetch('/api/cards/' + encodeURIComponent(cardId));
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.state) {
+                return Object.assign(createFallbackState(), data.state, { showGreeting: true });
+              }
+            } else {
+              const errEl = document.getElementById('veilError');
+              errEl.textContent = '这张临时贺卡链接已失效，已为你展示默认圣诞树';
+              errEl.classList.remove('hidden');
+            }
+          } catch (e) {}
+        }
+
+        // 3. Static URL hash fallback: card.html#tree=<base64>
+        const hashMatch = (window.location.hash || '').match(/tree=([A-Za-z0-9\-_]+)/);
+        if (hashMatch && hashMatch[1]) {
+          const decoded = decodeHashState(hashMatch[1]);
+          if (decoded) return decoded;
+        }
+
+        return createFallbackState();
+      }
+
+      async function boot() {
+        const state = await loadCardState();
+        const sender = (state.greetingFrom || '你的朋友').trim();
+        const title = (state.greetingTitle || 'Merry Christmas').trim();
+
+        document.title = `${title} · 来自 ${sender} 的动态圣诞树`;
+        document.getElementById('veilTitle').textContent = `你收到了一份「${title}」贺卡`;
+        document.getElementById('veilSender').textContent = `✦ From ${sender} ✦`;
+
+        // If standalone file, link "我也来做一棵" nicely
+        if (window.location.protocol === 'file:') {
+          document.getElementById('btnMakeMyOwn').setAttribute('href', 'index.html');
+        }
+
+        const stage = document.getElementById('claimStage');
+        const canvas = document.getElementById('cardCanvas');
+        const ctx = canvas.getContext('2d');
+        const renderer = new TreeRenderer();
+        renderer.setWindLevel(state.windLevel ?? 0);
+        // Start lights dimmed before unwrapping so opening triggers a magical light-up cascade!
+        renderer.lightWave = 0;
+        renderer.lightWaveTarget = 0;
+
+        let claimed = false;
+        let lastMetrics = null;
+        let lastTime = performance.now();
+        let timeSec = 0;
+        let lastPtrX = null;
+        let lastPtrY = null;
+        let lastPtrMs = 0;
+        let ptrDownPos = null;
+        let ptrSwiped = false;
+
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const w = stage.clientWidth || 800;
+          const h = stage.clientHeight || 600;
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // Claim & Unwrap Ceremony!
+        document.getElementById('btnClaimCard').addEventListener('click', () => {
+          if (claimed) return;
+          claimed = true;
+          document.getElementById('claimVeil').classList.add('opened');
+          document.getElementById('cardHud').classList.add('visible');
+
+          // Magical cascade lighting + snowburst + shooting star + music box!
+          renderer.setMasterLights(true);
+          renderer.spawnSnowburst(stage.clientWidth, stage.clientHeight);
+          renderer.spawnShootingStar(stage.clientWidth, stage.clientHeight);
+          for (const o of state.ornaments) {
+            renderer.triggerOrnamentSwing(o.id, (Math.random() - 0.5) * 3.8);
+          }
+          sound.playLightCascade(true);
+          if (!sound.musicPlaying) {
+            sound.startMusic();
+          }
+          showToast(`🎁 已领取来自 ${sender} 的专属动态圣诞树！`);
+        });
+
+        // Post-claim HUD controls
+        document.getElementById('btnCardMusicToggle').addEventListener('click', () => {
+          const playing = sound.toggleMusic();
+          document.getElementById('hudMusicIcon').textContent = playing ? '🎵' : '🔇';
+          document.getElementById('btnCardMusicToggle').classList.toggle('active', playing);
+        });
+        document.getElementById('btnCardShake').addEventListener('click', () => {
+          renderer.triggerTreeShake(stage.clientWidth, stage.clientHeight, lastMetrics, state.ornaments, timeSec);
+          sound.playShakeBells();
+        });
+        document.getElementById('btnCardGust').addEventListener('click', () => {
+          renderer.triggerGust(state.ornaments);
+          sound.playMagicShimmer();
+        });
+        document.getElementById('btnCardWish').addEventListener('click', () => {
+          renderer.spawnShootingStar(stage.clientWidth, stage.clientHeight);
+          sound.playWishStar();
+        });
+
+        // Native 60 FPS touch/mouse wind & interaction on claimed card!
+        canvas.addEventListener('pointerdown', (e) => {
+          if (!claimed) return;
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          ptrDownPos = { x, y };
+          ptrSwiped = false;
+          lastPtrX = x;
+          lastPtrY = y;
+          lastPtrMs = performance.now();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!claimed) return;
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          renderer.setParallax(((x / (rect.width || 1)) - 0.5) * 2, ((y / (rect.height || 1)) - 0.5) * 2);
+
+          const nowMs = performance.now();
+          const dtPtr = Math.max(0.008, (nowMs - lastPtrMs) / 1000);
+          if (ptrDownPos && Math.hypot(x - ptrDownPos.x, y - ptrDownPos.y) > 10) {
+            ptrSwiped = true;
+          }
+          const isTouch = e.pointerType === 'touch';
+          if (lastPtrX !== null && (!isTouch || ptrDownPos)) {
+            const boost = isTouch ? 1.5 : 1.0;
+            renderer.injectMouseWind(x, y, ((x - lastPtrX) / dtPtr) * boost, ((y - lastPtrY) / dtPtr) * boost);
+          }
+          lastPtrX = x;
+          lastPtrY = y;
+          lastPtrMs = nowMs;
+        });
+
+        canvas.addEventListener('pointerup', (e) => {
+          if (!claimed) return;
+          if (ptrDownPos && !ptrSwiped && lastMetrics) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const ny = (y - lastMetrics.topY) / lastMetrics.treeH;
+            const inTree =
+              ny > 0.05 &&
+              ny < 0.98 &&
+              Math.abs(x - lastMetrics.cx) < catalog.getTreeHalfWidth(ny, state.treeStyle) * lastMetrics.treeH * 1.1;
+            if (inTree) {
+              renderer.triggerTreeShake(rect.width, rect.height, lastMetrics, state.ornaments, timeSec);
+              sound.playShakeBells();
+            } else {
+              renderer.spawnShootingStar(rect.width, rect.height, x, y);
+              renderer.spawnSparkles(x, y, 14);
+              sound.playWishStar();
+            }
+          }
+          ptrDownPos = null;
+          ptrSwiped = false;
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+          renderer.setParallax(0, 0);
+          lastPtrX = null;
+          lastPtrY = null;
+        });
+
+        function loop(now) {
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+          timeSec = now * 0.001;
+          const w = stage.clientWidth || 800;
+          const h = stage.clientHeight || 600;
+          renderer.update(dt, state, w, h, timeSec);
+          lastMetrics = renderer.render(ctx, w, h, state, timeSec, { isExport: true, isLiveCard: true });
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      document.addEventListener('DOMContentLoaded', boot);
+    })();
+  </script>
+</body>
+</html>

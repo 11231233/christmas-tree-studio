@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>星夜圣诞树工坊 · 交互式动态圣诞树</title>
+  <meta name="description" content="免下载在线制作精美动态圣诞树：自由选择树体、挂饰、动态灯串与冬日雪景，一键生成分享链接与高清圣诞贺卡送给朋友。" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Floating Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🎄</span>
+        <div class="brand-text">
+          <h1>星夜圣诞树工坊</h1>
+          <span class="brand-sub">Interactive Christmas Tree Studio</span>
+        </div>
+      </div>
+
+      <div class="top-actions" id="editorTopActions">
+        <button class="icon-btn" id="btnUndo" title="撤销 (Ctrl+Z)" disabled>
+          <span class="btn-glyph">↶</span>
+          <span class="btn-label">撤销</span>
+        </button>
+        <button class="icon-btn" id="btnRedo" title="重做 (Ctrl+Y)" disabled>
+          <span class="btn-glyph">↷</span>
+          <span class="btn-label">重做</span>
+        </button>
+        <button class="icon-btn" id="btnAutoDecorate" title="一键智能装扮">
+          <span class="btn-glyph">✨</span>
+          <span class="btn-label">一键装扮</span>
+        </button>
+        <button class="icon-btn" id="btnClearOrnaments" title="清空挂饰">
+          <span class="btn-glyph">🧹</span>
+          <span class="btn-label">清空</span>
+        </button>
+        <div class="divider-v"></div>
+        <div class="music-group">
+          <button class="icon-btn" id="btnMusic" title="播放/暂停圣诞八音盒">
+            <span class="btn-glyph" id="musicIcon">🔇</span>
+            <span class="btn-label">八音盒</span>
+          </button>
+          <select class="music-select" id="musicTrackSelect" aria-label="选择圣诞曲目" title="切换八音盒曲目">
+            <option value="jingle">🎵 铃儿响叮当</option>
+            <option value="silent_night">🌙 平安夜</option>
+            <option value="we_wish">🎄 祝你圣诞快乐</option>
+          </select>
+        </div>
+        <button class="icon-btn" id="btnPreviewCard" title="沉浸预览贺卡">
+          <span class="btn-glyph">🎁</span>
+          <span class="btn-label">预览</span>
+        </button>
+        <button class="primary-btn" id="btnShare" title="自动生成临时动态贺卡网页链接">
+          <span>🎁 生成贺卡网页</span>
+        </button>
+        <button class="gold-btn" id="btnExport" title="导出高清动态贺卡或进入领取页">
+          <span>✨ 领取 / 导出</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Interactive Canvas Stage -->
+      <section class="stage-area" id="stageArea">
+        <canvas id="treeCanvas" aria-label="动态圣诞树交互画布"></canvas>
+
+        <!-- Sidebar Collapse / Expand Floating Button -->
+        <button class="panel-collapse-btn" id="btnTogglePanel" title="收起/展开编辑面板">
+          <span id="collapseGlyph">◧</span>
+          <span id="collapseLabel">收起面板</span>
+        </button>
+
+        <!-- Interactive Easter-Egg Dock -->
+        <div class="easter-egg-dock" id="easterEggDock">
+          <button class="egg-btn active" id="btnToggleLights" title="一键点亮或熄灭整棵树（也可直接点击树顶星）">
+            <span>💡</span><span>熄灯</span>
+          </button>
+          <button class="egg-btn" id="btnShakeTree" title="摇晃圣诞树震落几何雪花">
+            <span>❄️</span><span>摇一摇树</span>
+          </button>
+          <button class="egg-btn" id="btnGustWind" title="释放一阵冬日强风，吹动雪花、炊烟、彩带与树枝">
+            <span>🌬️</span><span>吹一阵风</span>
+          </button>
+          <button class="egg-btn" id="btnWishStar" title="放飞一颗许愿流星（也可点击夜空）">
+            <span>🌠</span><span>流星许愿</span>
+          </button>
+        </div>
+
+        <!-- Hint Pill -->
+        <div class="stage-hint" id="stageHint">
+          💡 点树身挂饰 · 划动激起风场漩涡 · 点树顶切灯 · 点夜空放流星
+        </div>
+
+        <!-- Selected Ornament Floating Inspector -->
+        <div class="ornament-inspector hidden" id="ornamentInspector">
+          <div class="inspector-title">
+            <span id="selectedOrnamentName">已选中挂饰</span>
+            <button class="mini-close" id="btnDeselect" title="取消选中">✕</button>
+          </div>
+          <div class="inspector-controls">
+            <label class="mini-slider">
+              <span>大小</span>
+              <input type="range" id="ornScaleSlider" min="0.55" max="1.65" step="0.05" value="1" />
+            </label>
+            <label class="mini-slider">
+              <span>角度</span>
+              <input type="range" id="ornAngleSlider" min="-45" max="45" step="1" value="0" />
+            </label>
+          </div>
+          <div class="inspector-btns">
+            <button class="mini-btn" id="btnDuplicateOrn">📋 复制</button>
+            <button class="mini-btn danger" id="btnDeleteOrn">🗑️ 删除</button>
+          </div>
+        </div>
+
+        <!-- Card Presentation Overlay (for Shared Link / Preview Mode) -->
+        <div class="card-mode-bar hidden" id="cardModeBar">
+          <button class="icon-btn" id="btnCardMusic">
+            <span class="btn-glyph" id="cardMusicIcon">🎵</span>
+            <span class="btn-label">播放八音盒</span>
+          </button>
+          <button class="gold-btn" id="btnCardSave">🎁 生成贺卡链接</button>
+          <button class="primary-btn" id="btnCardEdit">✨ 我也来做一棵 / 改造它</button>
+        </div>
+      </section>
+
+      <!-- Customization Sidebar / Bottom Drawer -->
+      <aside class="studio-panel" id="studioPanel">
+        <!-- Category Tabs -->
+        <nav class="panel-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="presets" role="tab" aria-selected="true">
+            <span class="tab-ico">🪄</span><span>灵感</span>
+          </button>
+          <button class="tab-btn" data-tab="tree" role="tab" aria-selected="false">
+            <span class="tab-ico">🌲</span><span>树体</span>
+          </button>
+          <button class="tab-btn" data-tab="ornaments" role="tab" aria-selected="false">
+            <span class="tab-ico">🔮</span><span>挂饰</span>
+          </button>
+          <button class="tab-btn" data-tab="lights" role="tab" aria-selected="false">
+            <span class="tab-ico">✨</span><span>灯饰</span>
+          </button>
+          <button class="tab-btn" data-tab="scene" role="tab" aria-selected="false">
+            <span class="tab-ico">🌌</span><span>背景</span>
+          </button>
+          <button class="tab-btn" data-tab="greeting" role="tab" aria-selected="false">
+            <span class="tab-ico">💌</span><span>祝福</span>
+          </button>
+        </nav>
+
+        <!-- Panel Scroll Content -->
+        <div class="panel-body">
+          <!-- Tab 1: Presets -->
+          <div class="tab-pane active" id="tab-presets">
+            <div class="section-head">
+              <h3>精选主题模板</h3>
+              <p>一键切换整套氛围，随时继续自由微调</p>
+            </div>
+            <div class="preset-grid" id="presetGrid"></div>
+
+            <div class="section-head mt-lg">
+              <h3>快捷魔法</h3>
+            </div>
+            <div class="quick-actions-grid">
+              <button class="action-card" id="btnQuickMagic">
+                <span class="ac-icon">🎲</span>
+                <div>
+                  <strong>随机灵感搭配</strong>
+                  <small>自动生成均衡好看的挂饰</small>
+                </div>
+              </button>
+              <button class="action-card" id="btnQuickSnowburst">
+                <span class="ac-icon">❄️</span>
+                <div>
+                  <strong>撒一把冬日星雪</strong>
+                  <small>在画布中触发流星与雪雾</small>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Tree Body & Topper -->
+          <div class="tab-pane" id="tab-tree">
+            <div class="section-head">
+              <h3>选择树体风格</h3>
+              <p>5 种不同质感的圣诞树造型</p>
+            </div>
+            <div class="option-grid cols-2" id="treeStyleGrid"></div>
+
+            <div class="section-head mt-lg">
+              <h3>树顶装饰</h3>
+            </div>
+            <div class="option-grid cols-3" id="topperGrid"></div>
+
+            <div class="section-head mt-lg">
+              <h3>树体细节</h3>
+            </div>
+            <div class="control-group">
+              <div class="control-row">
+                <span>枝头积雪</span>
+                <div class="segmented" id="snowCoatControl">
+                  <button data-val="0">无雪</button>
+                  <button data-val="1" class="active">轻霜</button>
+                  <button data-val="2">厚雪</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span>树底底座</span>
+                <div class="segmented" id="standControl">
+                  <button data-val="trunk" class="active">木桩</button>
+                  <button data-val="pot">红绒桶</button>
+                  <button data-val="gold">金底座</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span>树下礼物堆</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggleGifts" checked />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+              <div class="control-row">
+                <span>挂饰微风轻摆</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggleSway" checked />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Ornaments -->
+          <div class="tab-pane" id="tab-ornaments">
+            <div class="section-head">
+              <h3>选择挂饰后点击树身放置</h3>
+              <p>已挂 <strong id="ornamentCount">0</strong> 件 · 可直接拖动已放置的挂饰</p>
+            </div>
+            <div class="mode-banner">
+              <div class="control-row compact">
+                <span>新挂饰默认大小</span>
+                <input type="range" id="defaultOrnScale" min="0.7" max="1.4" step="0.05" value="1" />
+              </div>
+            </div>
+            <div class="ornament-grid" id="ornamentPalette"></div>
+          </div>
+
+          <!-- Tab 4: Lights & Garlands -->
+          <div class="tab-pane" id="tab-lights">
+            <div class="section-head">
+              <h3>动态灯串配色</h3>
+              <p>实时闪烁发光，营造节日层次感</p>
+            </div>
+            <div class="option-grid cols-2" id="lightColorGrid"></div>
+
+            <div class="section-head mt-lg">
+              <h3>灯光动态效果</h3>
+            </div>
+            <div class="option-grid cols-2" id="lightPatternGrid"></div>
+
+            <div class="section-head mt-lg">
+              <h3>绕树彩带 / 珠链</h3>
+            </div>
+            <div class="option-grid cols-2" id="garlandGrid"></div>
+          </div>
+
+          <!-- Tab 5: Background & Atmosphere -->
+          <div class="tab-pane" id="tab-scene">
+            <div class="section-head">
+              <h3>选择动态背景</h3>
+              <p>每种背景都有独特的动态光影与氛围</p>
+            </div>
+            <div class="option-grid cols-1" id="bgGrid"></div>
+
+            <div class="section-head mt-lg">
+              <h3>冬日天气与特效</h3>
+            </div>
+            <div class="control-group">
+              <div class="control-row">
+                <span>飘雪强度</span>
+                <div class="segmented" id="snowLevelControl">
+                  <button data-val="0">无雪</button>
+                  <button data-val="1">微雪</button>
+                  <button data-val="2" class="active">浪漫飘雪</button>
+                  <button data-val="3">纷飞大雪</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span>实时风场</span>
+                <div class="segmented" id="windLevelControl">
+                  <button data-val="0" class="active">滑动起风</button>
+                  <button data-val="1">轻风</button>
+                  <button data-val="2">阵风</button>
+                  <button data-val="3">暴雪风</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span>魔法萤火微光</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggleFireflies" checked />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+              <div class="control-row">
+                <span>交互音效（叮当声）</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggleSfx" checked />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 6: Greeting Card Text -->
+          <div class="tab-pane" id="tab-greeting">
+            <div class="section-head">
+              <h3>定制圣诞贺卡祝福</h3>
+              <p>文字会优雅地呈现在画面中，分享链接或保存图片都会保留</p>
+            </div>
+            <div class="control-group">
+              <div class="control-row">
+                <span>在画布上显示祝福语</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggleGreeting" checked />
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+              <label class="field-block">
+                <span>主标题</span>
+                <input type="text" id="inputGreetingTitle" maxlength="32" value="Merry Christmas" placeholder="例如：Merry Christmas" />
+              </label>
+              <label class="field-block">
+                <span>祝福正文</span>
+                <textarea id="inputGreetingBody" rows="3" maxlength="80" placeholder="写下想对朋友说的话...">愿星光与初雪都落在你身旁，冬日温暖，平安喜乐 ✨</textarea>
+              </label>
+              <label class="field-block">
+                <span>署名</span>
+                <input type="text" id="inputGreetingFrom" maxlength="24" value="来自你的朋友" placeholder="例如：— 小明" />
+              </label>
+            </div>
+            <div class="greeting-chips">
+              <button class="chip-btn" data-title="Merry Christmas" data-body="愿星光与初雪都落在你身旁，冬日温暖，平安喜乐 ✨">经典温馨</button>
+              <button class="chip-btn" data-title="圣诞快乐 🎄" data-body="把这棵亲手装扮的圣诞树送给你，祝你岁岁常欢愉！">送给挚友</button>
+              <button class="chip-btn" data-title="Happy Holidays" data-body="雪花会融化，但这份冬日的心意永远为你闪耀 ❄️">浪漫冬日</button>
+              <button class="chip-btn" data-title="平安夜快乐 🍎" data-body="愿所有美好如约而至，新的一年万事胜意、闪闪发光！">平安夜</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Share & Temporary Claim Webpage Modal -->
+  <div class="modal-backdrop hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shareModalTitle">🎁 专属动态贺卡网页已生成</h2>
+        <button class="mini-close" id="btnCloseShareModal" aria-label="关闭">✕</button>
+      </div>
+      <p class="modal-desc">
+        已为你自动分配独立的<strong>原生 60 帧动态圣诞贺卡网页</strong>（无视频压缩画质损失）。点开链接即可<strong>拆开领取圣诞树</strong>，体验划风吹雪、摇树、流星许愿与圣诞八音盒！
+      </p>
+
+      <div class="modal-signature-box">
+        <div class="sig-row">
+          <label class="field-block" style="flex:1">
+            <span>贺卡标题</span>
+            <input type="text" id="modalGreetingTitle" maxlength="32" placeholder="Merry Christmas" />
+          </label>
+          <label class="field-block" style="flex:1">
+            <span>你的落款署名（展示在领取页与贺卡底部）</span>
+            <input type="text" id="modalGreetingFrom" maxlength="24" placeholder="例如：你的名字" />
+          </label>
+        </div>
+        <label class="field-block">
+          <span>祝福正文</span>
+          <input type="text" id="modalGreetingBody" maxlength="80" placeholder="写下想对朋友说的话..." />
+        </label>
+      </div>
+
+      <div class="link-status-row">
+        <span class="status-pill" id="linkStatusPill">✨ 已分配临时领取链接</span>
+        <button class="mini-link-refresh" id="btnRegenerateLink" title="将最新修改的署名和树体同步到新链接">🔄 更新链接</button>
+      </div>
+
+      <div class="share-link-box">
+        <input type="text" id="shareUrlInput" readonly />
+        <a class="gold-btn link-enter-btn" id="btnEnterShareUrl" href="#" target="_blank" rel="noopener">🚀 进入链接</a>
+        <button class="icon-btn" id="btnCopyShareUrl" title="复制链接发给朋友">📋 复制</button>
+      </div>
+
+      <div class="lan-share-box hidden" id="lanShareBox">
+        <span class="lan-label">📱 手机同 Wi-Fi 直接打开领取：</span>
+        <div class="lan-row">
+          <input type="text" id="lanUrlInput" readonly />
+          <button class="icon-btn" id="btnCopyLanUrl">📋 复制手机链接</button>
+        </div>
+      </div>
+
+      <div class="modal-export-actions">
+        <div class="modal-sub-actions">
+          <button class="primary-btn" id="btnDownloadDynamicHtml" style="flex:1;justify-content:center">📦 下载独立动态网页(.html · 原生无损)</button>
+          <button class="icon-btn" id="btnModalExport" style="justify-content:center">📸 静态图(PNG)</button>
+        </div>
+      </div>
+
+      <div class="share-tip" id="localFileNotice" style="display:none;">
+        💡 提示：将本项目文件夹上传到 <strong>Netlify Drop / Cloudflare Pages / GitHub Pages</strong>（全部免费，1 分钟）后，生成的 <code>card.html#tree=...</code> 领取链接就能直接发到微信，让全国任何朋友的手机点开领取原生动态圣诞树！
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
