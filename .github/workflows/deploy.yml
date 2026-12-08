@@ -24,15 +24,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          echo '--- try create pages site ---'
-          code=$(curl -sS -o /tmp/pages.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pages" -d '{"source":{"branch":"main","path":"/"},"build_type":"legacy"}')
+          code=$(curl -sS -o /tmp/pages.json -w '%{http_code}' -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pages" -d '{"source":{"branch":"main","path":"/"}}')
           echo "create -> HTTP $code"
           cat /tmp/pages.json
           echo
-          echo '--- current pages state ---'
-          code2=$(curl -sS -o /tmp/pages_get.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pages")
+          code2=$(curl -sS -o /tmp/pages2.json -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pages")
           echo "get -> HTTP $code2"
-          head -c 800 /tmp/pages_get.json
+          cat /tmp/pages2.json
+          echo
+          {
+            echo "create_code=$code"
+            echo "get_code=$code2"
+            echo '--- create body ---'
+            cat /tmp/pages.json
+            echo
+            echo '--- get body ---'
+            cat /tmp/pages2.json
+          } > pages-status.txt
 
       - name: Download bundle
         run: |
@@ -41,7 +49,6 @@ jobs:
           rm -rf site
           unzip -o /tmp/site.zip -d .
           ls -la
-          find js -type f | sort
 
       - name: Commit bundle
         run: |
